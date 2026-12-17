@@ -21,7 +21,7 @@ jobs:
       run: |
         mkdir build
         cd build
-        cmake ..
+        cmake .. -DCMAKE_POLICY_VERSION_MINIMUM=3.5
         make -j3
     - name: archive
       run: |
@@ -50,13 +50,14 @@ jobs:
       working-directory: /opt
     - name: install MOSEK Fusion
       run: |
+        sudo sed -i '1i#include <cstdint>' h/monty_base.h
         sudo make -C src/fusion_cxx install -j3
       working-directory: /opt/mosek/10.0/tools/platform/linux64x86
     - name: build
       run: |
         mkdir build
         cd build
-        cmake ..
+        cmake .. -DCMAKE_POLICY_VERSION_MINIMUM=3.5
         make -j3
     - name: archive
       run: |
