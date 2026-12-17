@@ -110,7 +110,7 @@ jobs:
         New-Item -ItemType Directory -Path build/ssm-artifact-windows | Out-Null
         Copy-Item build/Release/*.exe build/ssm-artifact-windows/
         Copy-Item "$env:RUNNER_TEMP/mosek/10.0/tools/platform/win64x86/bin/*.dll" build/ssm-artifact-windows/
-        Get-ChildItem build -Recurse -Filter glew32.dll | Copy-Item -Destination build/ssm-artifact-windows/
+        Copy-Item build/bin/Release/glew32.dll build/ssm-artifact-windows/
         Compress-Archive -Path build/ssm-artifact-windows -DestinationPath build/ssm-artifact-windows.zip
     - uses: actions/upload-artifact@v4
       with:
