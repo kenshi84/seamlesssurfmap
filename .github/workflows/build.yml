@@ -88,12 +88,18 @@ jobs:
     - name: build
       shell: pwsh
       run: |
+        $parallel = 'external/ultimaille/ultimaille/syntactic-sugar/parallel.h'
+        $source = Get-Content $parallel -Raw
+        $source = $source.Replace('SpinLock() : flag{ATOMIC_FLAG_INIT} {}', 'SpinLock() = default;')
+        $source = $source.Replace('std::atomic_flag flag;', 'std::atomic_flag flag = ATOMIC_FLAG_INIT;')
+        Set-Content $parallel $source
         $mosek = "$env:RUNNER_TEMP/mosek/10.0/tools/platform/win64x86"
         cmake -S . -B build -A x64 `
           "-DMOSEK_INCLUDE_DIR=$mosek/h" `
           "-DMOSEK_C_LIBRARY=$mosek/bin/mosek64_10_0.lib" `
           "-DMOSEK_CXX_LIBRARY=$mosek/bin/fusion64_10_0.lib" `
           "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" `
+          -DCMAKE_DISABLE_FIND_PACKAGE_OpenMP=TRUE `
           -Dgtest_force_shared_crt=ON
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         cmake --build build --config Release --parallel 3
