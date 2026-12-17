@@ -29,13 +29,10 @@ jobs:
         cp handlecut landmarker seamlesssurfmap test_cocut test_conformal test_cut test_gflatten test_gmap test_handlecut test_isometric test_lift test_lo1 test_refine test_tutte test_util untangle ssm-artifact-macos
         tar cvjf ssm-artifact-macos.tar.bz2 ssm-artifact-macos
       working-directory: build
-    - uses: actions/upload-artifact@v3
+    - uses: actions/upload-artifact@v4
       with:
         name: ssm-artifact-macos.tar.bz2
         path: build/ssm-artifact-macos.tar.bz2
-    - name: upload to transfer.sh
-      run: curl --upload-file build/ssm-artifact-macos.tar.bz2 https://transfer.sh/ssm-artifact-macos.tar.bz2
-
   build-linux:
     runs-on: ubuntu-latest
     steps:
@@ -65,9 +62,86 @@ jobs:
         cp handlecut landmarker seamlesssurfmap test_cocut test_conformal test_cut test_gflatten test_gmap test_handlecut test_isometric test_lift test_lo1 test_refine test_tutte test_util untangle ssm-artifact-linux
         tar cvjf ssm-artifact-linux.tar.bz2 ssm-artifact-linux
       working-directory: build
-    - uses: actions/upload-artifact@v3
+    - uses: actions/upload-artifact@v4
       with:
         name: ssm-artifact-linux.tar.bz2
         path: build/ssm-artifact-linux.tar.bz2
-    - name: upload to transfer.sh
-      run: curl --upload-file build/ssm-artifact-linux.tar.bz2 https://transfer.sh/ssm-artifact-linux.tar.bz2
+  build-windows:
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v3
+      with:
+        submodules: recursive
+    - name: download & extract MOSEK
+      shell: pwsh
+      run: |
+        Invoke-WebRequest https://download.mosek.com/stable/10.0.13/mosektoolswin64x86.zip -OutFile "$env:RUNNER_TEMP\mosek.zip"
+        Expand-Archive "$env:RUNNER_TEMP\mosek.zip" -DestinationPath "$env:RUNNER_TEMP"
+    - name: build
+      shell: pwsh
+      run: |
+        $mosek = "$env:RUNNER_TEMP/mosek/10.0/tools/platform/win64x86"
+        cmake -S . -B build -A x64 `
+          "-DMOSEK_INCLUDE_DIR=$mosek/h" `
+          "-DMOSEK_C_LIBRARY=$mosek/bin/mosek64_10_0.lib" `
+          "-DMOSEK_CXX_LIBRARY=$mosek/bin/fusion64_10_0.lib" `
+          -DCMAKE_POLICY_VERSION_MINIMUM=3.5 `
+          -Dgtest_force_shared_crt=ON
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        cmake --build build --config Release --parallel 3
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - name: archive
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Path build/ssm-artifact-windows | Out-Null
+        Copy-Item build/Release/*.exe build/ssm-artifact-windows/
+        Copy-Item "$env:RUNNER_TEMP/mosek/10.0/tools/platform/win64x86/bin/*.dll" build/ssm-artifact-windows/
+        Get-ChildItem build -Recurse -Filter glew32.dll | Copy-Item -Destination build/ssm-artifact-windows/
+        Compress-Archive -Path build/ssm-artifact-windows -DestinationPath build/ssm-artifact-windows.zip
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ssm-artifact-windows
+        path: build/ssm-artifact-windows.zip
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build-macos, build-linux, build-windows]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-latest
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: ssm-artifact-*
+        path: artifacts
+        merge-multiple: true
+    - name: update latest tag
+      id: latest
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        COMMIT_SHA: ${{ github.sha }}
+      run: |
+        main_sha=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
+        if [ "$COMMIT_SHA" != "$main_sha" ]; then
+          echo "Skipping an outdated main build."
+          exit 0
+        fi
+        if gh api "repos/$GH_REPO/git/ref/tags/latest" >/dev/null 2>&1; then
+          gh api --method PATCH "repos/$GH_REPO/git/refs/tags/latest" -f sha="$COMMIT_SHA" -F force=true >/dev/null
+        else
+          gh api --method POST "repos/$GH_REPO/git/refs" -f ref=refs/tags/latest -f sha="$COMMIT_SHA" >/dev/null
+        fi
+        echo "publish=true" >> "$GITHUB_OUTPUT"
+    - name: upload release assets
+      if: steps.latest.outputs.publish == 'true'
+      uses: svenstaro/upload-release-action@v2
+      with:
+        file: artifacts/ssm-artifact-*
+        file_glob: true
+        tag: latest
+        release_name: Latest build
+        overwrite: true
