@@ -125,7 +125,7 @@ bool white_background = false;
 // Utility functions |
 //-------------------+
 void writeLandmarks() {
-  util::write_landmarks(normalLandmarks(), handleLandmarks(), path_data_dir / "landmarks.txt");
+  util::write_landmarks(normalLandmarks(), handleLandmarks(), (path_data_dir / "landmarks.txt").string());
 }
 
 BoundaryLoop boundaryVertexToBoundaryLoop(Vertex v) {
@@ -521,7 +521,7 @@ void callback_key(GLFWwindow* window, int key, int scancode, int action, int mod
             forEachModel([&](Model& model) {
               const fs::path path_genus0 = path_data_dir / (model.name + "-genus0.obj");
               SPDLOG_INFO("Writing to {}", path_genus0);
-              writeSurfaceMesh(*model.mesh, *model.geom, path_genus0);
+              writeSurfaceMesh(*model.mesh, *model.geom, path_genus0.string());
 
               // Now that genus is zero, initialize correspondingLandmark
               model.correspondingLandmark = VertexData<Vertex>(*model.mesh);
@@ -898,7 +898,7 @@ int main(int argc, char *argv[]) {
     const fs::path path_orig = path_data_dir / (model.name + "-orig.obj");
     ensure_existence(path_orig);
 
-    std::tie(model.mesh, model.geom) = readManifoldSurfaceMesh(path_orig);
+    std::tie(model.mesh, model.geom) = readManifoldSurfaceMesh(path_orig.string());
 
     // Compute bouding box
     for (Vertex v : model.mesh->vertices())
@@ -931,7 +931,7 @@ int main(int argc, char *argv[]) {
       }
 
       SPDLOG_INFO("Writing area-normalized mesh to {}-normalized.obj", model.name);
-      writeSurfaceMesh(*model.mesh, *geom_normalized, path_data_dir / (model.name + "-normalized.obj"));
+      writeSurfaceMesh(*model.mesh, *geom_normalized, (path_data_dir / (model.name + "-normalized.obj")).string());
     }
   });
   genus = modelA.mesh->genus();
@@ -982,7 +982,7 @@ int main(int argc, char *argv[]) {
     // Read *-genus0.obj
     forEachModel([&](Model& model){
       MeshGeometry genus0;
-      std::tie(genus0.mesh, genus0.geom) = readManifoldSurfaceMesh(path_data_dir / (model.name + "-genus0.obj"));
+      std::tie(genus0.mesh, genus0.geom) = readManifoldSurfaceMesh((path_data_dir / (model.name + "-genus0.obj")).string());
 
       ASSERT_WITH_LOG(util::compare_orig_vs_cut(*model.mesh, *model.geom, *genus0.mesh, *genus0.geom), "{}-orig and {}-genus0 don't coincide exactly", model.name, model.name);
       ASSERT_WITH_LOG(genus0.mesh->genus() == 0, "Genus of {}-genus0.obj is actually not zero", model.name);

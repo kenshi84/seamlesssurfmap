@@ -40,7 +40,7 @@ int main(int argc, char *argv[]) {
   ASSERT_WITH_LOG(path_input_file.extension() == ".obj", "Input mesh file must be in .obj format");
 
   MeshGeometry input;
-  std::tie(input.mesh, input.geom) = readManifoldSurfaceMesh(path_input_file);
+  std::tie(input.mesh, input.geom) = readManifoldSurfaceMesh(path_input_file.string());
 
   SPDLOG_INFO("nConnectedComponents (input): {}", input.mesh->nConnectedComponents());
   SPDLOG_INFO("genus (input): {}", input.mesh->genus());
@@ -68,7 +68,7 @@ int main(int argc, char *argv[]) {
   // Write resulting mesh
   const fs::path path_output_file = path_input_file.parent_path() / (path_input_file.stem().string() + "-handlecut.obj");
   SPDLOG_INFO("Writing resulting mesh to {}", path_output_file);
-  writeSurfaceMesh(*output.mesh, *output.geom, path_output_file);
+  writeSurfaceMesh(*output.mesh, *output.geom, path_output_file.string());
 
   return 0;
 }

@@ -19,6 +19,10 @@ jobs:
       working-directory: /usr/local/mosek/10.0/tools/platform/osxaarch64
     - name: build
       run: |
+        sed -i '' 's/#if defined(MACOS) || defined(TARGET_OS_MAC)/#if (defined(MACOS) || defined(TARGET_OS_MAC)) \&\& !defined(__APPLE__)/' external/ultimaille/ext/zlib/zutil.h
+        sed -i '' '1i\
+        #include <cstdint>
+        ' external/ultimaille/ultimaille/io/geogram.cpp
         mkdir build
         cd build
         cmake .. -DCMAKE_POLICY_VERSION_MINIMUM=3.5
@@ -55,6 +59,7 @@ jobs:
       working-directory: /opt/mosek/10.0/tools/platform/linux64x86
     - name: build
       run: |
+        sed -i '1i#include <cstdint>' external/ultimaille/ultimaille/io/geogram.cpp
         mkdir build
         cd build
         cmake .. -DCMAKE_POLICY_VERSION_MINIMUM=3.5

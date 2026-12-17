@@ -78,7 +78,7 @@ int main(int argc, char *argv[]) {
     const fs::path path_orig = path_data_dir / (model.name + "-orig.obj");
     ensure_existence(path_orig);
 
-    std::tie(model.orig.mesh, model.orig.geom, model.orig.uv) = readParameterizedManifoldSurfaceMesh(path_orig);
+    std::tie(model.orig.mesh, model.orig.geom, model.orig.uv) = readParameterizedManifoldSurfaceMesh(path_orig.string());
 
     ASSERT_WITH_LOG(model.orig.mesh->nConnectedComponents() == 1, "{}-orig has multiple connected components ({})", model.name, model.orig.mesh->nConnectedComponents());
     ASSERT_WITH_LOG(model.orig.mesh->nBoundaryLoops() == 0, "{}-orig is not closed", model.name);
@@ -97,7 +97,7 @@ int main(int argc, char *argv[]) {
       const fs::path path_genus0 = path_data_dir / (model.name + "-genus0.obj");
       ensure_existence(path_genus0);
 
-      std::tie(model.genus0.mesh, model.genus0.geom) = readManifoldSurfaceMesh(path_genus0);
+      std::tie(model.genus0.mesh, model.genus0.geom) = readManifoldSurfaceMesh(path_genus0.string());
 
       ASSERT_WITH_LOG(model.genus0.mesh->nConnectedComponents() == 1, "{}-genus0 has multiple connected components ({})", model.name, model.genus0.mesh->nConnectedComponents());
       ASSERT_WITH_LOG(model.genus0.mesh->genus() == 0, "{}-genus0's genus is not zero ({})", model.name, model.genus0.mesh->genus());
@@ -140,7 +140,7 @@ int main(int argc, char *argv[]) {
 
   forEachModel([&](Model& model) {
     SPDLOG_INFO("Writing resulting mesh to {}-disk.obj", model.name);
-    writeSurfaceMesh(*model.disk.mesh, *model.disk.geom, path_data_dir / (model.name + "-disk.obj"));
+    writeSurfaceMesh(*model.disk.mesh, *model.disk.geom, (path_data_dir / (model.name + "-disk.obj")).string());
   });
 
 
@@ -161,14 +161,14 @@ int main(int argc, char *argv[]) {
 
       // Write results
       if (model.orig.uv) {
-        writeSurfaceMesh(*model.orig.mesh, *model.orig.geom, *model.orig.uv, path_data_dir / (model.name + "-orig-refined.obj"));
+        writeSurfaceMesh(*model.orig.mesh, *model.orig.geom, *model.orig.uv, (path_data_dir / (model.name + "-orig-refined.obj")).string());
       } else {
-        writeSurfaceMesh(*model.orig.mesh, *model.orig.geom, path_data_dir / (model.name + "-orig-refined.obj"));
+        writeSurfaceMesh(*model.orig.mesh, *model.orig.geom, (path_data_dir / (model.name + "-orig-refined.obj")).string());
       }
       if (nHandles > 0) {
-        writeSurfaceMesh(*model.genus0.mesh, *model.genus0.geom, path_data_dir / (model.name + "-genus0-refined.obj"));
+        writeSurfaceMesh(*model.genus0.mesh, *model.genus0.geom, (path_data_dir / (model.name + "-genus0-refined.obj")).string());
       }
-      writeSurfaceMesh(*model.disk.mesh, *model.disk.geom, path_data_dir / (model.name + "-disk-refined.obj"));
+      writeSurfaceMesh(*model.disk.mesh, *model.disk.geom, (path_data_dir / (model.name + "-disk-refined.obj")).string());
     });
   }
 
@@ -193,7 +193,7 @@ int main(int argc, char *argv[]) {
 
   forEachModel([&](Model& model) {
     SPDLOG_INFO("Writing resulting mesh to {}-gmap.obj", model.name);
-    writeSurfaceMesh(*model.disk.mesh, *model.gmap_geom, path_data_dir / (model.name + "-gmap.obj"));
+    writeSurfaceMesh(*model.disk.mesh, *model.gmap_geom, (path_data_dir / (model.name + "-gmap.obj")).string());
   });
 
 
@@ -233,7 +233,7 @@ int main(int argc, char *argv[]) {
     for (Vertex vP : modelP.orig.mesh->vertices()) {
       P_geom.inputVertexPositions[vP] = modelP.vertexImage[vP].interpolate(modelQ.orig.geom->vertexPositions);
     }
-    writeSurfaceMesh(*modelP.orig.mesh, P_geom, path_data_dir / (modelP.name + "on" + modelQ.name + ".obj"));
+    writeSurfaceMesh(*modelP.orig.mesh, P_geom, (path_data_dir / (modelP.name + "on" + modelQ.name + ".obj")).string());
   });
 
   forEachModel2([&](Model& modelP, Model& modelQ) {
@@ -251,7 +251,7 @@ int main(int argc, char *argv[]) {
         for (Corner cQ : vQ.adjacentCorners())
           Q_uv[cQ] = modelQ.vertexImage[vQ].interpolate(P_uv);
       }
-      writeSurfaceMesh(*modelQ.orig.mesh, *modelQ.orig.geom, Q_uv, path_data_dir / (modelQ.name + "-with-" + modelP.name + "-uv.obj"));
+      writeSurfaceMesh(*modelQ.orig.mesh, *modelQ.orig.geom, Q_uv, (path_data_dir / (modelQ.name + "-with-" + modelP.name + "-uv.obj")).string());
     }
   });
 
